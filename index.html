@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TrackCalc</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#F4F1EC; --surface:#FFFFFF; --ink:#1F1B18; --muted:#6E655D; --line:#E1DAD1;
+  --field:#FAF8F5; --field-border:#CFC6BB;
+  --accent:#1D55D3; --accent-ink:#FFFFFF;
+  --ref:#E5B100; --ref-ink:#3A2C00;
+  --warn-bg:#FBEFD9; --warn-ink:#6A4300;
+  --track:#C2533B; --track-line:rgba(255,255,255,.88); --kerb:#FFFFFF; --infield:#85A877; --outside:#E9E4DD;
+  --halo:#FFFFFF; --svg-ink:#1F1B18;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141618; --surface:#1E2124; --ink:#ECE7E0; --muted:#9E968D; --line:#33383D;
+    --field:#25292D; --field-border:#474D54;
+    --accent:#6E9BFF; --accent-ink:#0B1633;
+    --ref:#F2C230; --ref-ink:#2B2000;
+    --warn-bg:#3B2E12; --warn-ink:#F1D08A;
+    --track:#98402F; --track-line:rgba(255,255,255,.72); --kerb:#F3EEE6; --infield:#3C5A3B; --outside:#1A1D20;
+    --halo:#141618; --svg-ink:#ECE7E0;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141618; --surface:#1E2124; --ink:#ECE7E0; --muted:#9E968D; --line:#33383D;
+  --field:#25292D; --field-border:#474D54;
+  --accent:#6E9BFF; --accent-ink:#0B1633;
+  --ref:#F2C230; --ref-ink:#2B2000;
+  --warn-bg:#3B2E12; --warn-ink:#F1D08A;
+  --track:#98402F; --track-line:rgba(255,255,255,.72); --kerb:#F3EEE6; --infield:#3C5A3B; --outside:#1A1D20;
+  --halo:#141618; --svg-ink:#ECE7E0;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font-family:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
+h1,.num,.seg-title,legend{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif}
+
+.app{display:flex;flex-direction:column;min-height:100dvh}
+
+/* ---- visualisation ---- */
+.viz{position:sticky;top:0;z-index:5;height:46vh;min-height:250px;background:var(--outside);border-bottom:1px solid var(--line);overflow:hidden}
+.viz svg{display:block;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none}
+.viz svg:active{cursor:grabbing}
+.viz-head{position:absolute;top:0;left:0;right:0;padding:10px 16px;pointer-events:none;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.viz-head h1{margin:0;font-size:24px;font-weight:700;letter-spacing:.02em;line-height:1}
+.viz-head span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.viz-tools{position:absolute;left:12px;right:12px;bottom:10px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;pointer-events:none}
+.viz-tools > *{pointer-events:auto}
+.legend{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.legend i.ref{background:var(--ref)} .legend i.res{background:var(--accent)}
+.legend .tip{margin-top:2px;opacity:.8}
+.fit{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.fit button{appearance:none;border:0;background:transparent;color:var(--ink);font:inherit;font-weight:500;padding:7px 12px;cursor:pointer}
+.fit button.on{background:var(--accent);color:var(--accent-ink)}
+.fit button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+
+/* svg: strokes stay in pixels at any zoom */
+svg .surf{fill:var(--track)}
+svg .infield{fill:var(--infield)}
+svg .ll{fill:none;stroke:var(--track-line);stroke-width:1px;vector-effect:non-scaling-stroke}
+svg .ll.kerb{stroke:var(--kerb);stroke-width:2px}
+svg .tick{stroke:var(--track-line);stroke-width:1.5px;vector-effect:non-scaling-stroke}
+svg .tick.zone{stroke-dasharray:4 3}
+svg .hit{stroke:transparent;stroke-width:18px;vector-effect:non-scaling-stroke;cursor:pointer}
+svg .hit:hover{stroke:rgba(255,255,255,.3)}
+svg.nolines .hit{display:none}
+svg .px[data-line]{cursor:pointer}
+svg .px.zone text{font-style:italic}
+svg.nozones .zone{display:none}
+svg .finish{stroke:var(--kerb);stroke-width:3px;vector-effect:non-scaling-stroke}
+svg .path{fill:none;stroke:var(--accent);stroke-width:4px;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+svg .path-halo{fill:none;stroke:var(--halo);stroke-width:7px;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.75}
+svg .tick-ref{stroke:var(--ref);stroke-width:4px;vector-effect:non-scaling-stroke}
+svg .tick-res{stroke:var(--accent);stroke-width:4px;vector-effect:non-scaling-stroke}
+svg .px text{font-family:"Barlow",system-ui,sans-serif;font-size:11px;font-weight:600;fill:var(--svg-ink);paint-order:stroke;stroke:var(--halo);stroke-width:3px;stroke-linejoin:round;dominant-baseline:middle}
+svg .px.ln text{font-weight:500;opacity:.85}
+svg .px.lanenum text{font-size:10px;opacity:.7}
+svg .px.lbl-ref text{fill:var(--ref-ink);stroke:var(--ref);font-weight:700}
+svg .px.lbl-res text{fill:var(--accent-ink);stroke:var(--accent);font-weight:700}
+svg .dot{fill:var(--accent);stroke:var(--halo);stroke-width:2px}
+svg .zoomonly, svg .minor{display:none}
+svg.zoomed .zoomonly, svg.zoomed .minor{display:initial}
+svg.nolines .tick, svg.nolines .ln{display:none}
+
+/* ---- panel ---- */
+.panel{padding:16px 16px 40px;display:flex;flex-direction:column;gap:18px;max-width:560px;width:100%;margin:0 auto}
+.result{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600}
+.big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.num{font-size:46px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;color:var(--accent)}
+.unit{font-size:15px;color:var(--muted)}
+.where{margin:0}
+.near{list-style:none;margin:0;padding:8px 0 0;display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line)}
+.near b{font-variant-numeric:tabular-nums;font-weight:600}
+.near li::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:1px}
+.meta{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;border-top:1px solid var(--line);padding-top:8px}
+.meta div{display:flex;flex-direction:column}
+.meta dt{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.meta dd{margin:0;font-variant-numeric:tabular-nums}
+.warn{margin:0;background:var(--warn-bg);color:var(--warn-ink);border-radius:8px;padding:8px 10px;font-size:14px}
+
+form{display:flex;flex-direction:column;gap:18px}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;min-width:0}
+legend,.seg-title{font-size:20px;font-weight:700;letter-spacing:.02em;padding:0;margin-bottom:4px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field label,.field .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
+.hint{font-size:12px;color:var(--muted);line-height:1.35}
+input[type=number],select{font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--field-border);border-radius:8px;padding:9px 10px;width:100%;min-width:0;min-height:42px;font-variant-numeric:tabular-nums}
+select{text-overflow:ellipsis}
+input[type=number]:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--field);border:1px solid var(--field-border);border-radius:8px;padding:3px;gap:3px}
+.seg label{position:relative;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 6px;border-radius:6px;cursor:pointer;font-weight:500;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink);line-height:1.2}
+.seg input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.seg label:has(input:checked){background:var(--accent);color:var(--accent-ink)}
+.seg label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+.unitwrap{position:relative}
+.unitwrap input{padding-right:34px}
+.unitwrap::after{content:"m";position:absolute;right:11px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px;pointer-events:none}
+.check{display:flex;align-items:center;gap:8px;font-size:14px}
+.check input{width:18px;height:18px;accent-color:var(--accent);margin:0}
+details{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:0 14px}
+details summary{cursor:pointer;padding:12px 0;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"+";font-size:20px;color:var(--muted)}
+details[open] summary::after{content:"–"}
+details .body{padding:0 0 14px;display:flex;flex-direction:column;gap:12px}
+.readout{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+#customBox[hidden]{display:none}
+.foot{font-size:12px;color:var(--muted);line-height:1.4;margin:0}
+
+@media (min-width:880px){
+  .app{display:grid;grid-template-columns:420px 1fr;min-height:100vh}
+  .viz{order:2;height:100vh;min-height:0;border-bottom:0;border-left:1px solid var(--line)}
+  .panel{order:1;max-width:none;padding:22px 22px 40px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .fit button{transition:background .15s}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="viz" id="viz" aria-label="Track drawing">
+    <svg id="svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="400 metre track with the measured point marked"></svg>
+    <div class="viz-head"><h1>TrackCalc</h1><span>400 m track · lane distances</span></div>
+    <div class="viz-tools">
+      <div class="legend"><div><i class="ref"></i>reference line</div><div><i class="res"></i>measured distance</div><div class="tip">tap a line to use it as reference</div></div>
+      <div class="fit" role="group" aria-label="Zoom">
+        <button type="button" id="fitTrack">Track</button>
+        <button type="button" id="fitResult" class="on">Result</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="result" id="result" aria-live="polite"></div>
+
+    <form id="form" autocomplete="off" onsubmit="return false">
+      <fieldset>
+        <legend>Measure</legend>
+        <div class="row">
+          <div class="field">
+            <label for="lane">Lane</label>
+            <select id="lane"></select>
+          </div>
+          <div class="field">
+            <label for="line">Reference line</label>
+            <select id="line"></select>
+          </div>
+        </div>
+        <div id="customBox" class="row" hidden>
+          <div class="field">
+            <label for="customD">Line: metres to finish</label>
+            <div class="unitwrap"><input type="number" id="customD" min="0" step="0.01" inputmode="decimal"></div>
+            <div class="hint">Measured along the selected lane, in the running direction.</div>
+          </div>
+          <div class="field">
+            <span class="lbl" id="placeLbl">Line lies on</span>
+            <div class="seg" role="radiogroup" aria-labelledby="placeLbl">
+              <label><input type="radio" name="customPlace" id="placeOval" value="oval">oval</label>
+              <label><input type="radio" name="customPlace" id="placeStraight" value="straight">straight</label>
+            </div>
+            <div class="hint" id="placeHint"></div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="dist">Distance</label>
+            <div class="unitwrap"><input type="number" id="dist" min="0" step="0.01" inputmode="decimal"></div>
+          </div>
+          <div class="field">
+            <span class="lbl" id="dirLbl">Direction</span>
+            <div class="seg" role="radiogroup" aria-labelledby="dirLbl">
+              <label><input type="radio" name="dir" id="dirTo" value="to">to the line</label>
+              <label><input type="radio" name="dir" id="dirFrom" value="from">from the line</label>
+            </div>
+          </div>
+        </div>
+        <div class="hint" id="dirHint"></div>
+      </fieldset>
+
+      <details id="trackDetails">
+        <summary><span class="seg-title">Track</span></summary>
+        <div class="body">
+          <div class="row">
+            <div class="field">
+              <label for="ovalLanes">Lanes around the oval</label>
+              <input type="number" id="ovalLanes" min="1" max="10" step="1" inputmode="numeric">
+            </div>
+            <div class="field">
+              <label for="straightLanes">Lanes on the home straight</label>
+              <input type="number" id="straightLanes" min="1" max="12" step="1" inputmode="numeric">
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="laneW">Lane width</label>
+              <div class="unitwrap"><input type="number" id="laneW" min="0.9" max="1.5" step="0.01" inputmode="decimal"></div>
+            </div>
+            <div class="field">
+              <label for="R">Kerb radius</label>
+              <div class="unitwrap"><input type="number" id="R" min="20" max="50" step="0.01" inputmode="decimal"></div>
+            </div>
+          </div>
+          <div class="readout" id="readout"></div>
+          <label class="check"><input type="checkbox" id="showLines"> Show standard start lines on the drawing</label>
+          <label class="check"><input type="checkbox" id="showZones"> Show relay takeover zones (dashed)</label>
+        </div>
+      </details>
+    </form>
+
+    <p class="foot">Lane 1 is measured 0.30 m from the kerb, every other lane 0.20 m from its inner line. Staggered lines are placed so the distance to the finish along the chosen lane equals the nominal distance. The 800 m and 4 × 400 m starts equalise the distance to the break line at the end of the first bend. Dashed lines mark the relay takeover zones: 30 m for the 4 × 100 m, from 20 m before to 10 m after the 300, 200 and 100 m marks, and 10 m either side of the finish for the 4 × 400 m. Tap any line on the drawing to make it the reference line (in that lane). Drag to pan, pinch or scroll to zoom, double-tap to switch view.</p>
+  </section>
+</div>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const svg = $('svg');
+
+/* ---------- standard lines: metres to the finish line, measured along lane n ---------- */
+const LINES = [
+  {id:'finish', name:'finish line',            short:'Finish',  d:()=>0,   major:true},
+  {id:'s100',   name:'100 m start (straight)', short:'100 m start', d:()=>100, chute:true, major:true},
+  {id:'s110h',  name:'110 m hurdles start',    short:'110 m H', d:()=>110, chute:true},
+  {id:'l100',   name:'100 m line (oval)',      short:'100 m',   d:()=>100, major:true},
+  {id:'l150',   name:'150 m line',             short:'150 m',   d:()=>150, major:true},
+  {id:'s200',   name:'200 m start',            short:'200 m',   d:()=>200, major:true},
+  {id:'l300',   name:'300 m line',             short:'300 m',   d:()=>300, major:true},
+  {id:'s400',   name:'400 m start',            short:'400 m',   d:()=>400, major:true},
+  {id:'s800',   name:'800 m start (one-turn stagger)',          short:'800 m', d:(n,g)=>2*g.L + Math.PI*(laneR(n,g)+g.r1)},
+  {id:'s4x400', name:'4 × 400 m start (three-turn stagger)',   short:'4×400', d:(n,g)=>400 + Math.PI*(g.r1-laneR(n,g))},
+  // relay takeover zones: 4 × 100 m zones are 30 m long, from 20 m before to 10 m after the 300, 200 and 100 m marks;
+  // the 4 × 400 m zone is 10 m either side of the finish line
+  {id:'z1s', name:'4 × 100 m zone 1 start', short:'Zone 1 start', d:()=>320, zone:true},
+  {id:'z1e', name:'4 × 100 m zone 1 end',   short:'Zone 1 end',   d:()=>290, zone:true},
+  {id:'z2s', name:'4 × 100 m zone 2 start', short:'Zone 2 start', d:()=>220, zone:true},
+  {id:'z2e', name:'4 × 100 m zone 2 end',   short:'Zone 2 end',   d:()=>190, zone:true},
+  {id:'z3s', name:'4 × 100 m zone 3 start', short:'Zone 3 start', d:()=>120, zone:true},
+  {id:'z3e', name:'4 × 100 m zone 3 end',   short:'Zone 3 end',   d:()=>90,  zone:true},
+  {id:'z4s', name:'4 × 400 m zone start',   short:'4×400 zone start', d:()=>10, zone:true},
+  {id:'z4e', name:'4 × 400 m zone end',     short:'4×400 zone end',   d:(n,g)=>laneLen(n,g) - 10, zone:true},
+];
+
+const DEFAULTS = {ovalLanes:4, straightLanes:6, laneW:1.22, R:36.5, showLines:true, showZones:true,
+                  lane:3, line:'l150', customD:150, customPlace:'oval', dist:30, dir:'to'};
+let state = {...DEFAULTS};
+try { Object.assign(state, JSON.parse(localStorage.getItem('trackcalc') || '{}')); } catch (e) {}
+let fitMode = 'result';
+let rot = false, u = 1, view = {x:0, y:0, w:100, h:100}, boxes = {};
+
+const mod = (a, m) => ((a % m) + m) % m;
+const fmt = v => (Math.round(v * 100) / 100).toFixed(2);
+const f = v => +v.toFixed(3);
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+/* ---------- geometry in metres. Counter-clockwise running, finish at the end of the home straight ---------- */
+function geo(){
+  const r1 = state.R + 0.30;
+  const L = (400 - 2 * Math.PI * r1) / 2;
+  return {r1, L, R: state.R, w: state.laneW, Nc: state.ovalLanes, Ns: state.straightLanes};
+}
+function laneR(n, g){ return g.R + (n - 1) * g.w + (n === 1 ? 0.30 : 0.20); }
+function laneLen(n, g){ return 2 * g.L + 2 * Math.PI * laneR(n, g); }
+function edges(n, g){ return [g.R + (n - 1) * g.w, g.R + n * g.w]; }
+function chuteLen(g){ return Math.max(...LINES.filter(l => l.chute).map(l => l.d(1, g))) + 3; }
+
+/* Point d metres before the finish on lane n.
+   chute=true: positive d runs back along the straight extension instead of around the oval. */
+function locate(n, d, chute, g){
+  const r = laneR(n, g), len = laneLen(n, g), L = g.L;
+  if (chute && d > 0) return {seg: d > L ? 'chute' : 'home', x: L/2 - d, r};
+  let s = mod(L - d, len);
+  if (s <= L) return {seg:'home', x: -L/2 + s, r};
+  s -= L;
+  if (s <= Math.PI * r) return {seg:'bend1', cx: L/2, th: -Math.PI/2 + s/r, r};
+  s -= Math.PI * r;
+  if (s <= L) return {seg:'back', x: L/2 - s, r};
+  s -= L;
+  return {seg:'bend2', cx: -L/2, th: Math.PI/2 + s/r, r};
+}
+/* SVG coordinates (y down); r = radius or lane offset to use */
+function pt(loc, r = loc.r){
+  switch (loc.seg){
+    case 'chute': case 'home': return [loc.x, r];
+    case 'back': return [loc.x, -r];
+    default: return [loc.cx + r * Math.cos(loc.th), -r * Math.sin(loc.th)];
+  }
+}
+const onStraight = loc => loc.seg === 'home' || loc.seg === 'chute';
+function segName(loc){
+  return {chute:'the straight extension before the home straight', home:'the home straight',
+          bend1:'the first bend', back:'the back straight', bend2:'the final bend'}[loc.seg];
+}
+
+/* ---------- calculation ---------- */
+function compute(){
+  const g = geo(), n = state.lane;
+  const def = LINES.find(l => l.id === state.line);
+  let dLine, chute, name;
+  if (!def){ dLine = Math.max(0, +state.customD || 0); chute = state.customPlace === 'straight'; name = `${fmt(dLine)} m line`; }
+  else { dLine = def.d(n, g); chute = !!def.chute; name = def.name; }
+  const dist = Math.max(0, +state.dist || 0);
+  const dRes = state.dir === 'to' ? dLine + dist : dLine - dist;
+  const len = laneLen(n, g);
+  const locRef = locate(n, dLine, chute, g), locRes = locate(n, dRes, chute, g);
+  const straightRes = chute && dRes > 0;
+  const dShow = straightRes ? dRes : mod(dRes, len);
+  const wrapped = !straightRes && (dRes < 0 || dRes >= len);
+  const warn = [];
+  if (n > g.Nc && !onStraight(locRef)) warn.push(`Lane ${n} exists only on the home straight, but the ${name} for lane ${n} would sit on ${segName(locRef)}.`);
+  if (n > g.Nc && !onStraight(locRes)) warn.push(`Lane ${n} exists only on the home straight. The measured point falls on ${segName(locRes)}, where there is no lane ${n}.`);
+  if (straightRes && dRes > chuteLen(g)) warn.push('The point lies beyond the drawn straight extension.');
+  return {g, n, dLine, chute, name, dist, dRes, dShow, wrapped, len, locRef, locRes, warn,
+          near: nearby(n, dShow, locRes, g)};
+}
+function nearby(n, dp, locRes, g){
+  const len = laneLen(n, g), straight = onStraight(locRes), onChute = straight && dp > g.L;
+  const ahead = [], behind = [];
+  for (const l of LINES){
+    const dl = l.d(n, g);
+    if (n > g.Nc && !onStraight(locate(n, dl, !!l.chute, g))) continue;
+    if (l.chute){
+      if (!straight) continue;
+      const diff = dl - dp;
+      if (diff > 1e-9) behind.push({l, v: diff});
+      else if (diff < -1e-9) ahead.push({l, v: -diff});
+      else { ahead.push({l, v: 0}); behind.push({l, v: 0}); }
+    } else if (onChute){
+      if (dl <= g.L + 1e-9) ahead.push({l, v: dp - dl});
+    } else {
+      ahead.push({l, v: mod(dp - dl, len)}); behind.push({l, v: mod(dl - dp, len)});
+    }
+  }
+  const pick = arr => {
+    if (!arr.length) return null;
+    const m = Math.min(...arr.map(a => a.v));
+    return {v: m, names: arr.filter(a => Math.abs(a.v - m) < 0.005).map(a => a.l.name).join(' / ')};
+  };
+  return {ahead: pick(ahead), behind: pick(behind)};
+}
+
+/* ---------- drawing ---------- */
+function label(x, y, nx, ny, text, cls, lineId){
+  // nx, ny: outward normal in svg coords, converted to screen space so the offset stays in pixels
+  let sx = nx, sy = ny;
+  if (rot){ sx = ny; sy = -nx; }
+  const anchor = sx > 0.35 ? 'start' : sx < -0.35 ? 'end' : 'middle';
+  const off = 15;
+  const data = lineId ? ` data-line="${lineId}"` : '';
+  return `<g class="px ${cls}" data-x="${f(x)}" data-y="${f(y)}"${data}><text x="${f(sx*off)}" y="${f(sy*off)}" text-anchor="${anchor}">${text}</text></g>`;
+}
+function normal(loc){ const a = pt(loc, loc.r), b = pt(loc, loc.r + 1); return [b[0]-a[0], b[1]-a[1]]; }
+
+function render(){
+  const res = compute();
+  const {g, n, locRef, locRes, dLine, dRes, chute} = res;
+  const {L, R, w, Nc, Ns} = g;
+  rot = svg.clientHeight > svg.clientWidth;
+  const cl = chuteLen(g), runout = 17, xL = L/2 - cl, xR = L/2 + runout;
+  const oval = r => `M${f(-L/2)},${f(r)} L${f(L/2)},${f(r)} A${f(r)},${f(r)} 0 0 0 ${f(L/2)},${f(-r)} L${f(-L/2)},${f(-r)} A${f(r)},${f(r)} 0 0 0 ${f(-L/2)},${f(r)} Z`;
+  const s = [];
+
+  // surfaces
+  s.push(`<path class="surf" fill-rule="evenodd" d="${oval(R + Nc*w)} ${oval(R)}"/>`);
+  s.push(`<rect class="surf" x="${f(xL)}" y="${f(R)}" width="${f(xR - xL)}" height="${f(Ns*w)}"/>`);
+  s.push(`<path class="infield" d="${oval(R)}"/>`);
+  // lane lines
+  for (let k = 0; k <= Ns; k++) s.push(`<line class="ll" x1="${f(xL)}" y1="${f(R + k*w)}" x2="${f(xR)}" y2="${f(R + k*w)}"/>`);
+  for (let k = Nc; k >= 0; k--) s.push(`<path class="ll${k === 0 ? ' kerb' : ''}" d="${oval(R + k*w)}"/>`);
+  s.push(`<line class="finish" x1="${f(L/2)}" y1="${f(R)}" x2="${f(L/2)}" y2="${f(R + Ns*w)}"/>`);
+
+  // standard lines, plus invisible wide hit areas so each line can be tapped
+  const hits = [];
+  for (const l of LINES){
+    let outer = 0;
+    for (let k = 1; k <= Ns; k++){
+      const loc = locate(k, l.d(k, g), !!l.chute, g);
+      if (k > Nc && !onStraight(loc)) continue;
+      const [ri, ro] = edges(k, g), a = pt(loc, ri), b = pt(loc, ro);
+      const coords = `x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}"`;
+      s.push(`<line class="tick${l.zone ? ' zone' : ''}" ${coords}/>`);
+      hits.push(`<line class="hit${l.zone ? ' zone' : ''}" data-line="${l.id}" data-lane="${k}" ${coords}><title>${cap(l.name)}, lane ${k}</title></line>`);
+      outer = k;
+    }
+    if (outer){
+      const loc = locate(outer, l.d(outer, g), !!l.chute, g), p = pt(loc, edges(outer, g)[1]), nn = normal(loc);
+      s.push(label(p[0], p[1], nn[0], nn[1], l.short, 'ln' + (l.major ? '' : ' minor') + (l.zone ? ' zone' : ''), l.id));
+    }
+  }
+  // lane numbers just before the finish line
+  for (let k = 1; k <= Ns; k++) s.push(label(L/2 - 1.2, R + (k - 0.5)*w, -1, 0, String(k), 'lanenum zoomonly'));
+  s.push(label(L/2, R + Ns*w, 0, 1, 'Finish', 'ln'));
+
+  // measured path
+  const N = Math.min(4000, Math.max(2, Math.ceil(Math.abs(dRes - dLine) / 0.5) + 1));
+  const pts = [];
+  for (let i = 0; i < N; i++) pts.push(pt(locate(n, dLine + (dRes - dLine) * i / (N - 1), chute, g)));
+  const poly = pts.map(p => `${f(p[0])},${f(p[1])}`).join(' ');
+  s.push(`<polyline class="path-halo" points="${poly}"/>`);
+  s.push(`<polyline class="path" points="${poly}"/>`);
+
+  // reference line and result point
+  const [ri, ro] = edges(n, g);
+  const ra = pt(locRef, ri), rb = pt(locRef, ro), rn = normal(locRef);
+  s.push(`<line class="tick-ref" x1="${f(ra[0])}" y1="${f(ra[1])}" x2="${f(rb[0])}" y2="${f(rb[1])}"/>`);
+  const pa = pt(locRes, ri), pb = pt(locRes, ro), pm = pt(locRes), pn = normal(locRes);
+  s.push(`<line class="tick-res" x1="${f(pa[0])}" y1="${f(pa[1])}" x2="${f(pb[0])}" y2="${f(pb[1])}"/>`);
+  s.push(`<g class="px" data-x="${f(pm[0])}" data-y="${f(pm[1])}"><circle class="dot" r="5"/></g>`);
+  s.push(label(rb[0], rb[1], rn[0], rn[1], `${cap(res.name)} · lane ${n}`, 'lbl-ref'));
+  s.push(label(pa[0], pa[1], -pn[0], -pn[1], `${fmt(res.dShow)} m to finish`, 'lbl-res'));
+  s.push(...hits);
+
+  svg.innerHTML = `<g id="world"${rot ? ' transform="rotate(-90)"' : ''}>${s.join('')}</g>`;
+  svg.classList.toggle('nolines', !state.showLines);
+  svg.classList.toggle('nozones', !state.showZones);
+
+  // fit boxes
+  boxes.track = {x0: xL - 4, y0: -(R + Nc*w) - 6, x1: Math.max(xR, L/2 + R + Nc*w) + 4, y1: R + Ns*w + 8};
+  const all = pts.concat([ra, rb, pa, pb]);
+  const x0 = Math.min(...all.map(p => p[0])), x1 = Math.max(...all.map(p => p[0]));
+  const y0 = Math.min(...all.map(p => p[1])), y1 = Math.max(...all.map(p => p[1]));
+  const pad = Math.max(8, 0.15 * Math.max(x1 - x0, y1 - y0));
+  boxes.result = {x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad};
+
+  renderResult(res);
+}
+
+function renderResult(res){
+  const {g, n, name, dLine, dShow, wrapped, len, locRes, near, warn} = res;
+  const straightOnly = n > g.Nc ? ' (home straight only)' : '';
+  let near1 = '', near2 = '';
+  if (near.ahead && near.ahead.v < 0.005) near1 = `<li>exactly on the <b>${near.ahead.names}</b></li>`;
+  else {
+    if (near.ahead) near1 = `<li><b>${fmt(near.ahead.v)} m</b> before the ${near.ahead.names}</li>`;
+    if (near.behind) near2 = `<li><b>${fmt(near.behind.v)} m</b> after the ${near.behind.names}</li>`;
+  }
+  $('result').innerHTML = `
+    <div class="eyebrow">Result · lane ${n}${straightOnly}</div>
+    <div class="big"><span class="num">${fmt(dShow)}</span><span class="unit">m to the finish line, along lane ${n}</span></div>
+    <p class="where">${cap(segName(locRes))}.${wrapped ? ' The measured distance wraps around the lap; this is where the point lands.' : ''}</p>
+    <ul class="near">${near1}${near2}</ul>
+    <dl class="meta">
+      <div><dt>Reference</dt><dd>${cap(name)}, lane ${n}: ${fmt(dLine)} m to finish</dd></div>
+      <div><dt>Lane ${n} length</dt><dd>${fmt(len)} m</dd></div>
+    </dl>
+    ${warn.map(t => `<p class="warn">${t}</p>`).join('')}`;
+}
+
+/* ---------- view: pan and zoom on the viewBox ---------- */
+function applyView(){
+  svg.setAttribute('viewBox', `${f(view.x)} ${f(view.y)} ${f(view.w)} ${f(view.h)}`);
+  u = view.w / Math.max(1, svg.clientWidth);
+  svg.classList.toggle('zoomed', u < 0.22);
+  for (const el of svg.querySelectorAll('.px'))
+    el.setAttribute('transform', `translate(${el.dataset.x} ${el.dataset.y}) rotate(${rot ? 90 : 0}) scale(${f(u)})`);
+}
+function fitBox(b, labelRoom){
+  const bx = rot ? {x0: b.y0, y0: -b.x1, x1: b.y1, y1: -b.x0} : b;
+  const W = Math.max(1, svg.clientWidth), H = Math.max(1, svg.clientHeight);
+  // pixel margins: room for the labels that hang off the marks, and for the overlays at the edges
+  const mx = labelRoom ? Math.min(110, W * 0.22) : 16, my = labelRoom ? Math.min(70, H * 0.18) : 44;
+  const bw = bx.x1 - bx.x0, bh = bx.y1 - bx.y0;
+  const cx = (bx.x0 + bx.x1) / 2, cy = (bx.y0 + bx.y1) / 2;
+  const scale = Math.max(bw / Math.max(1, W - 2*mx), bh / Math.max(1, H - 2*my));
+  const w = scale * W, h = scale * H;
+  view = {x: cx - w/2, y: cy - h/2, w, h};
+  applyView();
+}
+function fit(mode){
+  fitMode = mode;
+  $('fitTrack').classList.toggle('on', mode === 'track');
+  $('fitResult').classList.toggle('on', mode === 'result');
+  fitBox(boxes[mode], mode === 'result');
+}
+function zoomAt(cx, cy, k){
+  const rect = svg.getBoundingClientRect();
+  const px = cx - rect.left, py = cy - rect.top;
+  const ux = view.x + px * u, uy = view.y + py * u;
+  const nu = u * k; if (nu < 0.004 || nu > 4) return;
+  view.w *= k; view.h *= k;
+  view.x = ux - px * (view.w / rect.width); view.y = uy - py * (view.h / rect.height);
+  applyView();
+}
+const ptrs = new Map(); let lastMid = null, lastDist = null, downAt = null, moved = false;
+svg.addEventListener('pointerdown', e => {
+  svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  lastMid = null; lastDist = null;
+  downAt = ptrs.size === 1 ? [e.clientX, e.clientY] : null; moved = ptrs.size > 1;
+});
+svg.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  const p = [...ptrs.values()];
+  if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) moved = true;
+  if (p.length === 1){
+    if (lastMid){ view.x -= (p[0][0] - lastMid[0]) * u; view.y -= (p[0][1] - lastMid[1]) * u; applyView(); }
+    lastMid = p[0];
+  } else {
+    const mid = [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2];
+    const d = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]);
+    if (lastMid && lastDist){ view.x -= (mid[0] - lastMid[0]) * u; view.y -= (mid[1] - lastMid[1]) * u; zoomAt(mid[0], mid[1], lastDist / d); }
+    lastMid = mid; lastDist = d;
+  }
+});
+const up = e => { ptrs.delete(e.pointerId); lastMid = null; lastDist = null; };
+svg.addEventListener('pointerup', e => {
+  const tap = downAt && !moved && ptrs.size === 1;
+  up(e);
+  if (!tap) return;
+  // a tap on a line (or its label) makes it the reference; a tap on a lane's tick also selects that lane
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const h = el && el.closest ? el.closest('[data-line]') : null;
+  if (!h) return;
+  state.line = h.dataset.line;
+  if (h.dataset.lane) state.lane = +h.dataset.lane;
+  try { localStorage.setItem('trackcalc', JSON.stringify(state)); } catch (err) {}
+  writeForm(); render(); fit(fitMode);
+});
+svg.addEventListener('pointercancel', up);
+svg.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(e.deltaY * 0.0012)); }, {passive: false});
+svg.addEventListener('dblclick', () => fit(fitMode === 'track' ? 'result' : 'track'));
+$('fitTrack').addEventListener('click', () => fit('track'));
+$('fitResult').addEventListener('click', () => fit('result'));
+
+let lastW = 0, lastH = 0;
+new ResizeObserver(() => {
+  const W = svg.clientWidth, H = svg.clientHeight;
+  if (W === lastW && H === lastH) return;
+  lastW = W; lastH = H;
+  if ((H > W) !== rot) render();
+  fit(fitMode);
+}).observe(svg);
+
+/* ---------- form ---------- */
+function setVal(id, v){ const el = $(id); if (document.activeElement !== el) el.value = v; }
+function fillSelects(){
+  const g = geo();
+  const laneSel = $('lane');
+  laneSel.innerHTML = '';
+  for (let k = 1; k <= state.straightLanes; k++){
+    const o = document.createElement('option'); o.value = k;
+    o.textContent = k > state.ovalLanes ? `Lane ${k} (straight only)` : `Lane ${k}`;
+    laneSel.appendChild(o);
+  }
+  const lineSel = $('line');
+  lineSel.innerHTML = '';
+  const grpStart = document.createElement('optgroup'); grpStart.label = 'Start and finish lines';
+  const grpZone = document.createElement('optgroup'); grpZone.label = 'Relay takeover zones';
+  for (const l of LINES){ const o = document.createElement('option'); o.value = l.id; o.textContent = cap(l.name); (l.zone ? grpZone : grpStart).appendChild(o); }
+  const c = document.createElement('option'); c.value = 'custom'; c.textContent = 'Custom line…';
+  lineSel.append(grpStart, grpZone, c);
+  $('readout').textContent = `Straight ${fmt(g.L)} m · lane 1 = 400.00 m · lane ${state.ovalLanes} = ${fmt(laneLen(state.ovalLanes, g))} m`;
+}
+function writeForm(){
+  fillSelects();
+  $('lane').value = state.lane; $('line').value = state.line;
+  setVal('customD', state.customD); setVal('dist', state.dist);
+  $('placeOval').checked = state.customPlace !== 'straight'; $('placeStraight').checked = state.customPlace === 'straight';
+  $('dirTo').checked = state.dir !== 'from'; $('dirFrom').checked = state.dir === 'from';
+  setVal('ovalLanes', state.ovalLanes); setVal('straightLanes', state.straightLanes);
+  setVal('laneW', state.laneW); setVal('R', state.R);
+  $('showLines').checked = state.showLines; $('showZones').checked = state.showZones;
+  $('customBox').hidden = state.line !== 'custom';
+  const g = geo();
+  $('placeHint').textContent = state.customD > g.L
+    ? 'Beyond the home straight: sprint starts sit on the straight extension, everything else on the oval.'
+    : `Within ${fmt(g.L)} m of the finish both choices are the same spot on the home straight.`;
+  const d = fmt(Math.max(0, +state.dist || 0));
+  $('dirHint').textContent = state.dir === 'from'
+    ? `The point lies ${d} m past the line in the running direction.`
+    : `The point lies ${d} m before the line: running ${d} m from it reaches the line.`;
+}
+function readForm(){
+  const num = (id, lo, hi, dflt) => { const v = parseFloat($(id).value); return isNaN(v) ? dflt : Math.min(hi, Math.max(lo, v)); };
+  state.ovalLanes = Math.round(num('ovalLanes', 1, 10, 4));
+  state.straightLanes = Math.max(state.ovalLanes, Math.round(num('straightLanes', 1, 12, 6)));
+  state.laneW = num('laneW', 0.9, 1.5, 1.22);
+  state.R = num('R', 20, 50, 36.5);
+  state.showLines = $('showLines').checked;
+  state.showZones = $('showZones').checked;
+  state.lane = Math.min(state.straightLanes, Math.max(1, Math.round(num('lane', 1, 12, 1))));
+  state.line = $('line').value;
+  state.customD = num('customD', 0, 5000, 0);
+  state.customPlace = $('placeStraight').checked ? 'straight' : 'oval';
+  state.dist = num('dist', 0, 10000, 0);
+  state.dir = $('dirFrom').checked ? 'from' : 'to';
+  try { localStorage.setItem('trackcalc', JSON.stringify(state)); } catch (e) {}
+}
+$('form').addEventListener('input', () => { readForm(); writeForm(); render(); fit(fitMode); });
+
+if (window.matchMedia('(min-width: 880px)').matches) $('trackDetails').open = true;
+writeForm();
+render();
+fit('result');
+})();
+</script>
+</body>
+</html>
