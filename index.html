@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TrackCalc</title>
+<title>TrackMeasure</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
@@ -14,6 +14,7 @@
   --field:#FAF8F5; --field-border:#CFC6BB;
   --accent:#1D55D3; --accent-ink:#FFFFFF;
   --ref:#E5B100; --ref-ink:#3A2C00;
+  --alt:#12805A; --alt-ink:#FFFFFF;
   --warn-bg:#FBEFD9; --warn-ink:#6A4300;
   --track:#C2533B; --track-line:rgba(255,255,255,.88); --kerb:#FFFFFF; --infield:#85A877; --outside:#E9E4DD;
   --halo:#FFFFFF; --svg-ink:#1F1B18;
@@ -24,6 +25,7 @@
     --field:#25292D; --field-border:#474D54;
     --accent:#6E9BFF; --accent-ink:#0B1633;
     --ref:#F2C230; --ref-ink:#2B2000;
+    --alt:#3FD196; --alt-ink:#04301D;
     --warn-bg:#3B2E12; --warn-ink:#F1D08A;
     --track:#98402F; --track-line:rgba(255,255,255,.72); --kerb:#F3EEE6; --infield:#3C5A3B; --outside:#1A1D20;
     --halo:#141618; --svg-ink:#ECE7E0;
@@ -34,6 +36,7 @@
   --field:#25292D; --field-border:#474D54;
   --accent:#6E9BFF; --accent-ink:#0B1633;
   --ref:#F2C230; --ref-ink:#2B2000;
+  --alt:#3FD196; --alt-ink:#04301D;
   --warn-bg:#3B2E12; --warn-ink:#F1D08A;
   --track:#98402F; --track-line:rgba(255,255,255,.72); --kerb:#F3EEE6; --infield:#3C5A3B; --outside:#1A1D20;
   --halo:#141618; --svg-ink:#ECE7E0;
@@ -56,7 +59,7 @@ h1,.num,.seg-title,legend{font-family:"Barlow Condensed","Arial Narrow",system-u
 .viz-tools > *{pointer-events:auto}
 .legend{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
 .legend i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
-.legend i.ref{background:var(--ref)} .legend i.res{background:var(--accent)}
+.legend i.ref{background:var(--ref)} .legend i.res{background:var(--accent)} .legend i.alt{background:var(--alt)}
 .legend .tip{margin-top:2px;opacity:.8}
 .fit{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .fit button{appearance:none;border:0;background:transparent;color:var(--ink);font:inherit;font-weight:500;padding:7px 12px;cursor:pointer}
@@ -81,11 +84,16 @@ svg .path{fill:none;stroke:var(--accent);stroke-width:4px;stroke-linecap:round;s
 svg .path-halo{fill:none;stroke:var(--halo);stroke-width:7px;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.75}
 svg .tick-ref{stroke:var(--ref);stroke-width:4px;vector-effect:non-scaling-stroke}
 svg .tick-res{stroke:var(--accent);stroke-width:4px;vector-effect:non-scaling-stroke}
+svg .path-alt{fill:none;stroke:var(--alt);stroke-width:3px;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+svg .path-alt-halo{fill:none;stroke:var(--halo);stroke-width:6px;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.75}
+svg .link-alt{stroke:var(--alt);stroke-width:2px;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+svg .tick-alt{stroke:var(--alt);stroke-width:4px;vector-effect:non-scaling-stroke}
 svg .px text{font-family:"Barlow",system-ui,sans-serif;font-size:11px;font-weight:600;fill:var(--svg-ink);paint-order:stroke;stroke:var(--halo);stroke-width:3px;stroke-linejoin:round;dominant-baseline:middle}
 svg .px.ln text{font-weight:500;opacity:.85}
 svg .px.lanenum text{font-size:10px;opacity:.7}
 svg .px.lbl-ref text{fill:var(--ref-ink);stroke:var(--ref);font-weight:700}
 svg .px.lbl-res text{fill:var(--accent-ink);stroke:var(--accent);font-weight:700}
+svg .px.lbl-alt text{fill:var(--alt-ink);stroke:var(--alt);font-weight:700}
 svg .dot{fill:var(--accent);stroke:var(--halo);stroke-width:2px}
 svg .zoomonly, svg .minor{display:none}
 svg.zoomed .zoomonly, svg.zoomed .minor{display:initial}
@@ -102,6 +110,7 @@ svg.nolines .tick, svg.nolines .ln{display:none}
 .near{list-style:none;margin:0;padding:8px 0 0;display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line)}
 .near b{font-variant-numeric:tabular-nums;font-weight:600}
 .near li::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:1px}
+.near li.alt::before{background:var(--alt)}
 .meta{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;border-top:1px solid var(--line);padding-top:8px}
 .meta div{display:flex;flex-direction:column}
 .meta dt{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
@@ -152,9 +161,9 @@ details .body{padding:0 0 14px;display:flex;flex-direction:column;gap:12px}
 <div class="app">
   <section class="viz" id="viz" aria-label="Track drawing">
     <svg id="svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="400 metre track with the measured point marked"></svg>
-    <div class="viz-head"><h1>TrackCalc</h1><span>400 m track · lane distances</span></div>
+    <div class="viz-head"><h1>TrackMeasure</h1><span>400 m track · lane distances</span></div>
     <div class="viz-tools">
-      <div class="legend"><div><i class="ref"></i>reference line</div><div><i class="res"></i>measured distance</div><div class="tip">tap a line to use it as reference</div></div>
+      <div class="legend"><div><i class="ref"></i>reference line</div><div><i class="res"></i>measured distance</div><div><i class="alt"></i>nearest other line</div><div class="tip">tap a line to use it as reference</div></div>
       <div class="fit" role="group" aria-label="Zoom">
         <button type="button" id="fitTrack">Track</button>
         <button type="button" id="fitResult" class="on">Result</button>
@@ -239,7 +248,7 @@ details .body{padding:0 0 14px;display:flex;flex-direction:column;gap:12px}
       </details>
     </form>
 
-    <p class="foot">Lane 1 is measured 0.30 m from the kerb, every other lane 0.20 m from its inner line. Staggered lines are placed so the distance to the finish along the chosen lane equals the nominal distance. The 800 m and 4 × 400 m starts equalise the distance to the break line at the end of the first bend. Dashed lines mark the relay takeover zones: 30 m for the 4 × 100 m, from 20 m before to 10 m after the 300, 200 and 100 m marks, and 10 m either side of the finish for the 4 × 400 m. Tap any line on the drawing to make it the reference line (in that lane). Drag to pan, pinch or scroll to zoom, double-tap to switch view.</p>
+    <p class="foot">Lane 1 is measured 0.30 m from the kerb, every other lane 0.20 m from its inner line. Staggered lines are placed so the distance to the finish along the chosen lane equals the nominal distance. The 800 m and 4 × 400 m starts equalise the distance to the break line at the end of the first bend. Dashed lines mark the relay takeover zones: 30 m for the 4 × 100 m, from 20 m before to 10 m after the 300, 200 and 100 m marks, and 10 m either side of the finish for the 4 × 400 m. The green path leads from the measured point to the nearest other start or zone line in the same or an adjacent lane, measured along that lane. Tap any line on the drawing to make it the reference line (in that lane). Drag to pan, pinch or scroll to zoom, double-tap to switch view.</p>
   </section>
 </div>
 
@@ -275,7 +284,7 @@ const LINES = [
 const DEFAULTS = {ovalLanes:4, straightLanes:6, laneW:1.22, R:36.5, showLines:true, showZones:true,
                   lane:3, line:'l150', customD:150, customPlace:'oval', dist:30, dir:'to'};
 let state = {...DEFAULTS};
-try { Object.assign(state, JSON.parse(localStorage.getItem('trackcalc') || '{}')); } catch (e) {}
+try { Object.assign(state, JSON.parse(localStorage.getItem('trackmeasure') || '{}')); } catch (e) {}
 let fitMode = 'result';
 let rot = false, u = 1, view = {x:0, y:0, w:100, h:100}, boxes = {};
 
@@ -341,33 +350,75 @@ function compute(){
   if (n > g.Nc && !onStraight(locRef)) warn.push(`Lane ${n} exists only on the home straight, but the ${name} for lane ${n} would sit on ${segName(locRef)}.`);
   if (n > g.Nc && !onStraight(locRes)) warn.push(`Lane ${n} exists only on the home straight. The measured point falls on ${segName(locRes)}, where there is no lane ${n}.`);
   if (straightRes && dRes > chuteLen(g)) warn.push('The point lies beyond the drawn straight extension.');
+  const straight = onStraight(locRes);
   return {g, n, dLine, chute, name, dist, dRes, dShow, wrapped, len, locRef, locRes, warn,
-          near: nearby(n, dShow, locRes, g)};
+          near: nearby(n, dShow, straight, g), alt: nearestOther(n, dShow, locRef, locRes, g)};
 }
-function nearby(n, dp, locRes, g){
-  const len = laneLen(n, g), straight = onStraight(locRes), onChute = straight && dp > g.L;
-  const ahead = [], behind = [];
+/* Metres to the finish along lane k of the spot that lies level with loc (same x on the straights, same angle on the bends). */
+function along(loc, k, g){
+  const r = laneR(k, g), L = g.L;
+  let s;
+  switch (loc.seg){
+    case 'chute': case 'home': return L/2 - loc.x;
+    case 'bend1': s = L + (loc.th + Math.PI/2) * r; break;
+    case 'back': s = L + Math.PI * r + (L/2 - loc.x); break;
+    default: s = 2*L + Math.PI * r + (loc.th - Math.PI/2) * r;
+  }
+  return mod(L - s, laneLen(k, g));
+}
+/* Every standard line on lane k, with its distance along lane k from a point dp metres before the finish.
+   ahead=true: the line lies ahead in the running direction (closer to the finish). */
+function candidates(k, dp, straight, g){
+  const out = [];
+  if (k < 1 || k > g.Ns || (k > g.Nc && !straight)) return out;
+  const len = laneLen(k, g), onChute = straight && dp > g.L;
   for (const l of LINES){
-    const dl = l.d(n, g);
-    if (n > g.Nc && !onStraight(locate(n, dl, !!l.chute, g))) continue;
-    if (l.chute){
+    const dl = l.d(k, g);
+    if (k > g.Nc && !onStraight(locate(k, dl, !!l.chute, g))) continue;
+    if (l.chute || k > g.Nc){
       if (!straight) continue;
       const diff = dl - dp;
-      if (diff > 1e-9) behind.push({l, v: diff});
-      else if (diff < -1e-9) ahead.push({l, v: -diff});
-      else { ahead.push({l, v: 0}); behind.push({l, v: 0}); }
+      if (diff > 1e-9) out.push({l, k, v: diff, ahead: false});
+      else if (diff < -1e-9) out.push({l, k, v: -diff, ahead: true});
+      else { out.push({l, k, v: 0, ahead: true}); out.push({l, k, v: 0, ahead: false}); }
     } else if (onChute){
-      if (dl <= g.L + 1e-9) ahead.push({l, v: dp - dl});
+      if (dl <= g.L + 1e-9) out.push({l, k, v: dp - dl, ahead: true});
     } else {
-      ahead.push({l, v: mod(dp - dl, len)}); behind.push({l, v: mod(dl - dp, len)});
+      out.push({l, k, v: mod(dp - dl, len), ahead: true}); out.push({l, k, v: mod(dl - dp, len), ahead: false});
     }
   }
+  return out;
+}
+function nearby(n, dp, straight, g){
+  const all = candidates(n, dp, straight, g);
   const pick = arr => {
     if (!arr.length) return null;
     const m = Math.min(...arr.map(a => a.v));
     return {v: m, names: arr.filter(a => Math.abs(a.v - m) < 0.005).map(a => a.l.name).join(' / ')};
   };
-  return {ahead: pick(ahead), behind: pick(behind)};
+  return {ahead: pick(all.filter(c => c.ahead)), behind: pick(all.filter(c => !c.ahead))};
+}
+/* true when two spots lie level across the lanes: same x on the straights, same angle on the bends */
+function level(a, b){
+  if (a.seg !== b.seg && !(onStraight(a) && onStraight(b))) return false;
+  return 'x' in a ? Math.abs(a.x - b.x) < 1e-6 : Math.abs(a.th - b.th) < 1e-9;
+}
+/* Nearest start or zone line in lane n or an adjacent lane, skipping lines level with the reference line
+   (the reference itself and its unstaggered copies next door would only repeat the measurement).
+   Distances are measured along the lane the line belongs to. Ties go to the same lane. */
+function nearestOther(n, dShow, locRef, locRes, g){
+  const straight = onStraight(locRes);
+  let best = null;
+  for (const k of [n - 1, n, n + 1]){
+    const dp = k === n ? dShow : along(locRes, k, g);
+    for (const c of candidates(k, dp, straight, g)){
+      if (level(locate(k, c.l.d(k, g), !!c.l.chute, g), locRef)) continue;
+      if (c.l.zone && !state.showZones) continue;
+      if (!best || c.v < best.v - 1e-9 || (Math.abs(c.v - best.v) <= 1e-9 && Math.abs(k - n) < Math.abs(best.k - n)))
+        best = {...c, dp, chute: !!c.l.chute || (straight && dp > g.L)};
+    }
+  }
+  return best;
 }
 
 /* ---------- drawing ---------- */
@@ -439,6 +490,29 @@ function render(){
   s.push(`<g class="px" data-x="${f(pm[0])}" data-y="${f(pm[1])}"><circle class="dot" r="5"/></g>`);
   s.push(label(rb[0], rb[1], rn[0], rn[1], `${cap(res.name)} · lane ${n}`, 'lbl-ref'));
   s.push(label(pa[0], pa[1], -pn[0], -pn[1], `${fmt(res.dShow)} m to finish`, 'lbl-res'));
+
+  // nearest other line: path along its lane from the spot level with the measured point, connector across lanes, tick and label
+  const altPts = [];
+  const alt = res.alt;
+  if (alt){
+    const k = alt.k, dTarget = alt.ahead ? alt.dp - alt.v : alt.dp + alt.v;
+    const Na = Math.min(4000, Math.max(2, Math.ceil(alt.v / 0.5) + 1));
+    for (let i = 0; i < Na; i++) altPts.push(pt(locate(k, alt.dp + (dTarget - alt.dp) * i / (Na - 1), alt.chute, g)));
+    if (k !== n) s.push(`<line class="link-alt" x1="${f(pm[0])}" y1="${f(pm[1])}" x2="${f(altPts[0][0])}" y2="${f(altPts[0][1])}"/>`);
+    if (alt.v > 0.005){
+      const polyA = altPts.map(p => `${f(p[0])},${f(p[1])}`).join(' ');
+      s.push(`<polyline class="path-alt-halo" points="${polyA}"/>`);
+      s.push(`<polyline class="path-alt" points="${polyA}"/>`);
+    }
+    const locT = locate(k, dTarget, alt.chute, g), [ti, to] = edges(k, g);
+    const ta = pt(locT, ti), tb = pt(locT, to), tn = normal(locT);
+    s.push(`<line class="tick-alt" x1="${f(ta[0])}" y1="${f(ta[1])}" x2="${f(tb[0])}" y2="${f(tb[1])}"/>`);
+    // label on the outside for the same or outer lane, on the inside for the inner lane, so it stays clear of the measured path
+    const outside = k >= n;
+    s.push(label(...(outside ? tb : ta), outside ? tn[0] : -tn[0], outside ? tn[1] : -tn[1],
+                 `${fmt(alt.v)} m to the ${alt.l.short} line (lane ${k})`, 'lbl-alt'));
+    altPts.push(ta, tb);
+  }
   s.push(...hits);
 
   svg.innerHTML = `<g id="world"${rot ? ' transform="rotate(-90)"' : ''}>${s.join('')}</g>`;
@@ -447,7 +521,7 @@ function render(){
 
   // fit boxes
   boxes.track = {x0: xL - 4, y0: -(R + Nc*w) - 6, x1: Math.max(xR, L/2 + R + Nc*w) + 4, y1: R + Ns*w + 8};
-  const all = pts.concat([ra, rb, pa, pb]);
+  const all = pts.concat([ra, rb, pa, pb], altPts);
   const x0 = Math.min(...all.map(p => p[0])), x1 = Math.max(...all.map(p => p[0]));
   const y0 = Math.min(...all.map(p => p[1])), y1 = Math.max(...all.map(p => p[1]));
   const pad = Math.max(8, 0.15 * Math.max(x1 - x0, y1 - y0));
@@ -457,19 +531,24 @@ function render(){
 }
 
 function renderResult(res){
-  const {g, n, name, dLine, dShow, wrapped, len, locRes, near, warn} = res;
+  const {g, n, name, dLine, dShow, wrapped, len, locRes, near, alt, warn} = res;
   const straightOnly = n > g.Nc ? ' (home straight only)' : '';
-  let near1 = '', near2 = '';
+  let near1 = '', near2 = '', near3 = '';
   if (near.ahead && near.ahead.v < 0.005) near1 = `<li>exactly on the <b>${near.ahead.names}</b></li>`;
   else {
     if (near.ahead) near1 = `<li><b>${fmt(near.ahead.v)} m</b> before the ${near.ahead.names}</li>`;
     if (near.behind) near2 = `<li><b>${fmt(near.behind.v)} m</b> after the ${near.behind.names}</li>`;
   }
+  if (alt){
+    near3 = alt.v < 0.005
+      ? `<li class="alt">nearest other line: exactly on the <b>${alt.l.name}</b> in lane ${alt.k}</li>`
+      : `<li class="alt">nearest other line: <b>${fmt(alt.v)} m</b> ${alt.ahead ? 'before' : 'after'} the ${alt.l.name} in lane ${alt.k}</li>`;
+  }
   $('result').innerHTML = `
     <div class="eyebrow">Result · lane ${n}${straightOnly}</div>
     <div class="big"><span class="num">${fmt(dShow)}</span><span class="unit">m to the finish line, along lane ${n}</span></div>
     <p class="where">${cap(segName(locRes))}.${wrapped ? ' The measured distance wraps around the lap; this is where the point lands.' : ''}</p>
-    <ul class="near">${near1}${near2}</ul>
+    <ul class="near">${near1}${near2}${near3}</ul>
     <dl class="meta">
       <div><dt>Reference</dt><dd>${cap(name)}, lane ${n}: ${fmt(dLine)} m to finish</dd></div>
       <div><dt>Lane ${n} length</dt><dd>${fmt(len)} m</dd></div>
@@ -544,7 +623,7 @@ svg.addEventListener('pointerup', e => {
   if (!h) return;
   state.line = h.dataset.line;
   if (h.dataset.lane) state.lane = +h.dataset.lane;
-  try { localStorage.setItem('trackcalc', JSON.stringify(state)); } catch (err) {}
+  try { localStorage.setItem('trackmeasure', JSON.stringify(state)); } catch (err) {}
   writeForm(); render(); fit(fitMode);
 });
 svg.addEventListener('pointercancel', up);
@@ -615,7 +694,7 @@ function readForm(){
   state.customPlace = $('placeStraight').checked ? 'straight' : 'oval';
   state.dist = num('dist', 0, 10000, 0);
   state.dir = $('dirFrom').checked ? 'from' : 'to';
-  try { localStorage.setItem('trackcalc', JSON.stringify(state)); } catch (e) {}
+  try { localStorage.setItem('trackmeasure', JSON.stringify(state)); } catch (e) {}
 }
 $('form').addEventListener('input', () => { readForm(); writeForm(); render(); fit(fitMode); });
 
