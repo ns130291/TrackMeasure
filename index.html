@@ -260,6 +260,10 @@ const svg = $('svg');
 /* ---------- standard lines: metres to the finish line, measured along lane n ---------- */
 const LINES = [
   {id:'finish', name:'finish line',            short:'Finish',  d:()=>0,   major:true},
+  {id:'s50',    name:'50 m start (straight)',  short:'50 m start',  d:()=>50,  chute:true},
+  {id:'s60',    name:'60 m start (straight)',  short:'60 m start',  d:()=>60,  chute:true},
+  {id:'s75',    name:'75 m start (straight)',  short:'75 m start',  d:()=>75,  chute:true},
+  {id:'s80',    name:'80 m start (straight)',  short:'80 m start',  d:()=>80,  chute:true},
   {id:'s100',   name:'100 m start (straight)', short:'100 m start', d:()=>100, chute:true, major:true},
   {id:'s110h',  name:'110 m hurdles start',    short:'110 m H', d:()=>110, chute:true},
   {id:'l100',   name:'100 m line (oval)',      short:'100 m',   d:()=>100, major:true},
