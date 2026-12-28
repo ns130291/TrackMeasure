@@ -15,6 +15,7 @@
   --accent:#1D55D3; --accent-ink:#FFFFFF;
   --ref:#E5B100; --ref-ink:#3A2C00;
   --alt:#12805A; --alt-ink:#FFFFFF;
+  --back:#FF9417; --back-ink:#A34E00;
   --warn-bg:#FBEFD9; --warn-ink:#6A4300;
   --track:#C2533B; --track-line:rgba(255,255,255,.88); --kerb:#FFFFFF; --infield:#85A877; --outside:#E9E4DD;
   --halo:#FFFFFF; --svg-ink:#1F1B18;
@@ -26,6 +27,7 @@
     --accent:#6E9BFF; --accent-ink:#0B1633;
     --ref:#F2C230; --ref-ink:#2B2000;
     --alt:#3FD196; --alt-ink:#04301D;
+    --back:#FF9A26; --back-ink:#FFB35C;
     --warn-bg:#3B2E12; --warn-ink:#F1D08A;
     --track:#98402F; --track-line:rgba(255,255,255,.72); --kerb:#F3EEE6; --infield:#3C5A3B; --outside:#1A1D20;
     --halo:#141618; --svg-ink:#ECE7E0;
@@ -37,6 +39,7 @@
   --accent:#6E9BFF; --accent-ink:#0B1633;
   --ref:#F2C230; --ref-ink:#2B2000;
   --alt:#3FD196; --alt-ink:#04301D;
+  --back:#FF9A26; --back-ink:#FFB35C;
   --warn-bg:#3B2E12; --warn-ink:#F1D08A;
   --track:#98402F; --track-line:rgba(255,255,255,.72); --kerb:#F3EEE6; --infield:#3C5A3B; --outside:#1A1D20;
   --halo:#141618; --svg-ink:#ECE7E0;
@@ -59,7 +62,7 @@ h1,.num,.seg-title,legend{font-family:"Barlow Condensed","Arial Narrow",system-u
 .viz-tools > *{pointer-events:auto}
 .legend{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
 .legend i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
-.legend i.ref{background:var(--ref)} .legend i.res{background:var(--accent)} .legend i.alt{background:var(--alt)}
+.legend i.ref{background:var(--ref)} .legend i.res{background:var(--accent)} .legend i.alt{background:var(--alt)} .legend i.back{background:var(--back)}
 .legend .tip{margin-top:2px;opacity:.8}
 .fit{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .fit button{appearance:none;border:0;background:transparent;color:var(--ink);font:inherit;font-weight:500;padding:7px 12px;cursor:pointer}
@@ -73,6 +76,7 @@ svg .ll{fill:none;stroke:var(--track-line);stroke-width:1px;vector-effect:non-sc
 svg .ll.kerb{stroke:var(--kerb);stroke-width:2px}
 svg .tick{stroke:var(--track-line);stroke-width:1.5px;vector-effect:non-scaling-stroke}
 svg .tick.zone{stroke-dasharray:4 3}
+svg .tick.back{stroke:var(--back);stroke-width:3px}
 svg .hit{stroke:transparent;stroke-width:18px;vector-effect:non-scaling-stroke;cursor:pointer}
 svg .hit:hover{stroke:rgba(255,255,255,.3)}
 svg.nolines .hit{display:none}
@@ -90,6 +94,7 @@ svg .link-alt{stroke:var(--alt);stroke-width:2px;stroke-dasharray:3 3;vector-eff
 svg .tick-alt{stroke:var(--alt);stroke-width:4px;vector-effect:non-scaling-stroke}
 svg .px text{font-family:"Barlow",system-ui,sans-serif;font-size:11px;font-weight:600;fill:var(--svg-ink);paint-order:stroke;stroke:var(--halo);stroke-width:3px;stroke-linejoin:round;dominant-baseline:middle}
 svg .px.ln text{font-weight:500;opacity:.85}
+svg .px.back text{fill:var(--back-ink);font-weight:700;opacity:1}
 svg .px.lanenum text{font-size:10px;opacity:.7}
 svg .px.lbl-ref text{fill:var(--ref-ink);stroke:var(--ref);font-weight:700}
 svg .px.lbl-res text{fill:var(--accent-ink);stroke:var(--accent);font-weight:700}
@@ -163,7 +168,7 @@ details .body{padding:0 0 14px;display:flex;flex-direction:column;gap:12px}
     <svg id="svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="400 metre track with the measured point marked"></svg>
     <div class="viz-head"><h1>TrackMeasure</h1><span>400 m track · lane distances</span></div>
     <div class="viz-tools">
-      <div class="legend"><div><i class="ref"></i>reference line</div><div><i class="res"></i>measured distance</div><div><i class="alt"></i>nearest other line</div><div class="tip">tap a line to use it as reference</div></div>
+      <div class="legend"><div><i class="ref"></i>reference line</div><div><i class="res"></i>measured distance</div><div><i class="alt"></i>nearest other line</div><div><i class="back"></i>back straight start, 10–50 m</div><div class="tip">tap a line to use it as reference</div></div>
       <div class="fit" role="group" aria-label="Zoom">
         <button type="button" id="fitTrack">Track</button>
         <button type="button" id="fitResult" class="on">Result</button>
@@ -248,7 +253,7 @@ details .body{padding:0 0 14px;display:flex;flex-direction:column;gap:12px}
       </details>
     </form>
 
-    <p class="foot">Lane 1 is measured 0.30 m from the kerb, every other lane 0.20 m from its inner line. Staggered lines are placed so the distance to the finish along the chosen lane equals the nominal distance. The 800 m and 4 × 400 m starts equalise the distance to the break line at the end of the first bend. Dashed lines mark the relay takeover zones: 30 m for the 4 × 100 m, from 20 m before to 10 m after the 300, 200 and 100 m marks, and 10 m either side of the finish for the 4 × 400 m. The green path leads from the measured point to the nearest other start or zone line in the same or an adjacent lane, measured along that lane. Tap any line on the drawing to make it the reference line (in that lane). Drag to pan, pinch or scroll to zoom, double-tap to switch view.</p>
+    <p class="foot">Lane 1 is measured 0.30 m from the kerb, every other lane 0.20 m from its inner line. Staggered lines are placed so the distance to the finish along the chosen lane equals the nominal distance. The 800 m and 4 × 400 m starts equalise the distance to the break line at the end of the first bend. Dashed lines mark the relay takeover zones: 30 m for the 4 × 100 m, from 20 m before to 10 m after the 300, 200 and 100 m marks, and 10 m either side of the finish for the 4 × 400 m. The orange lines on the back straight are a start level with the finish line on the opposite side, and marks 10, 20, 30, 40 and 50 m after it in the running direction. The green path leads from the measured point to the nearest other start or zone line in the same or an adjacent lane, measured along that lane. Tap any line on the drawing to make it the reference line (in that lane). Drag to pan, pinch or scroll to zoom, double-tap to switch view.</p>
   </section>
 </div>
 
@@ -283,6 +288,9 @@ const LINES = [
   {id:'z3e', name:'4 × 100 m zone 3 end',   short:'Zone 3 end',   d:()=>90,  zone:true},
   {id:'z4s', name:'4 × 400 m zone start',   short:'4×400 zone start', d:()=>10, zone:true},
   {id:'z4e', name:'4 × 400 m zone end',     short:'4×400 zone end',   d:(n,g)=>laneLen(n,g) - 10, zone:true},
+  // back straight: the start is the finish line mirrored across the infield, then a line every 10 m up to 50 m in the running direction
+  {id:'b0', name:'back straight start', short:'Start', d:(n,g)=>backStart(n,g), back:true, major:true},
+  ...[10,20,30,40,50].map(m => ({id:'b'+m, name:`back straight ${m} m line`, short:`${m} m`, d:(n,g)=>backStart(n,g) - m, back:true})),
 ];
 
 const DEFAULTS = {ovalLanes:4, straightLanes:6, laneW:1.22, R:36.5, showLines:true, showZones:true,
@@ -304,6 +312,8 @@ function geo(){
   return {r1, L, R: state.R, w: state.laneW, Nc: state.ovalLanes, Ns: state.straightLanes};
 }
 function laneR(n, g){ return g.R + (n - 1) * g.w + (n === 1 ? 0.30 : 0.20); }
+/* metres to the finish from the beginning of the back straight, level with the finish line */
+function backStart(n, g){ return 2 * g.L + Math.PI * laneR(n, g); }
 function laneLen(n, g){ return 2 * g.L + 2 * Math.PI * laneR(n, g); }
 function edges(n, g){ return [g.R + (n - 1) * g.w, g.R + n * g.w]; }
 function chuteLen(g){ return Math.max(...LINES.filter(l => l.chute).map(l => l.d(1, g))) + 3; }
@@ -316,7 +326,7 @@ function locate(n, d, chute, g){
   let s = mod(L - d, len);
   if (s <= L) return {seg:'home', x: -L/2 + s, r};
   s -= L;
-  if (s <= Math.PI * r) return {seg:'bend1', cx: L/2, th: -Math.PI/2 + s/r, r};
+  if (s < Math.PI * r - 1e-9) return {seg:'bend1', cx: L/2, th: -Math.PI/2 + s/r, r};
   s -= Math.PI * r;
   if (s <= L) return {seg:'back', x: L/2 - s, r};
   s -= L;
@@ -376,6 +386,8 @@ function candidates(k, dp, straight, g){
   const out = [];
   if (k < 1 || k > g.Ns || (k > g.Nc && !straight)) return out;
   const len = laneLen(k, g), onChute = straight && dp > g.L;
+  // rounding can turn a zero distance into a full lap; snap it back to 0
+  const gap = a => { const v = mod(a, len); return len - v < 1e-9 ? 0 : v; };
   for (const l of LINES){
     const dl = l.d(k, g);
     if (k > g.Nc && !onStraight(locate(k, dl, !!l.chute, g))) continue;
@@ -388,7 +400,7 @@ function candidates(k, dp, straight, g){
     } else if (onChute){
       if (dl <= g.L + 1e-9) out.push({l, k, v: dp - dl, ahead: true});
     } else {
-      out.push({l, k, v: mod(dp - dl, len), ahead: true}); out.push({l, k, v: mod(dl - dp, len), ahead: false});
+      out.push({l, k, v: gap(dp - dl), ahead: true}); out.push({l, k, v: gap(dl - dp), ahead: false});
     }
   }
   return out;
@@ -464,13 +476,15 @@ function render(){
       if (k > Nc && !onStraight(loc)) continue;
       const [ri, ro] = edges(k, g), a = pt(loc, ri), b = pt(loc, ro);
       const coords = `x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}"`;
-      s.push(`<line class="tick${l.zone ? ' zone' : ''}" ${coords}/>`);
+      s.push(`<line class="tick${l.zone ? ' zone' : ''}${l.back ? ' back' : ''}" ${coords}/>`);
       hits.push(`<line class="hit${l.zone ? ' zone' : ''}" data-line="${l.id}" data-lane="${k}" ${coords}><title>${cap(l.name)}, lane ${k}</title></line>`);
       outer = k;
     }
     if (outer){
-      const loc = locate(outer, l.d(outer, g), !!l.chute, g), p = pt(loc, edges(outer, g)[1]), nn = normal(loc);
-      s.push(label(p[0], p[1], nn[0], nn[1], l.short, 'ln' + (l.major ? '' : ' minor') + (l.zone ? ' zone' : ''), l.id));
+      // back straight labels go on the infield side, clear of the 300 m and zone labels outside
+      const loc = locate(outer, l.d(outer, g), !!l.chute, g), nn = normal(loc);
+      const p = pt(loc, l.back ? R : edges(outer, g)[1]), side = l.back ? -1 : 1;
+      s.push(label(p[0], p[1], side*nn[0], side*nn[1], l.short, 'ln' + (l.major ? '' : ' minor') + (l.zone ? ' zone' : '') + (l.back ? ' back' : ''), l.id));
     }
   }
   // lane numbers just before the finish line
@@ -660,9 +674,10 @@ function fillSelects(){
   lineSel.innerHTML = '';
   const grpStart = document.createElement('optgroup'); grpStart.label = 'Start and finish lines';
   const grpZone = document.createElement('optgroup'); grpZone.label = 'Relay takeover zones';
-  for (const l of LINES){ const o = document.createElement('option'); o.value = l.id; o.textContent = cap(l.name); (l.zone ? grpZone : grpStart).appendChild(o); }
+  const grpBack = document.createElement('optgroup'); grpBack.label = 'Back straight';
+  for (const l of LINES){ const o = document.createElement('option'); o.value = l.id; o.textContent = cap(l.name); (l.zone ? grpZone : l.back ? grpBack : grpStart).appendChild(o); }
   const c = document.createElement('option'); c.value = 'custom'; c.textContent = 'Custom line…';
-  lineSel.append(grpStart, grpZone, c);
+  lineSel.append(grpStart, grpBack, grpZone, c);
   $('readout').textContent = `Straight ${fmt(g.L)} m · lane 1 = 400.00 m · lane ${state.ovalLanes} = ${fmt(laneLen(state.ovalLanes, g))} m`;
 }
 function writeForm(){
